@@ -22,7 +22,7 @@ When snapshot output intentionally changes, review diffs before updating `tests/
 - One unit of work, one worktree, one branch, one pull request:
   - `./scripts/agent doctor`
   - `./scripts/agent start <type>/<slug>` (`type` in `feat fix chore docs perf refactor test`)
-  - Do all edits inside the printed `../.worktrees/detour/<type>/<slug>` directory.
+  - Do all edits inside the printed `../.worktrees/teenager/<type>/<slug>` directory.
   - `./scripts/agent check`
   - `./scripts/agent commit "<type>: <imperative summary>"`
   - `./scripts/agent pr`

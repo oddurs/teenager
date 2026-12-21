@@ -27,7 +27,7 @@ jobs:
       - name: Build release binary
         run: |
           cargo build --locked --release
-          tar -C target/release -czf "detour-${GITHUB_REF_NAME}-x86_64-unknown-linux-gnu.tar.gz" detour
+          tar -C target/release -czf "teenager-${GITHUB_REF_NAME}-x86_64-unknown-linux-gnu.tar.gz" teenager
 
       - name: Publish GitHub release
         env:
@@ -38,6 +38,6 @@ jobs:
             | sed -E '/(co-authored-by:.*(claude|anthropic|openai|gemini|copilot|cursor|assistant)|generated (with|by))/Id')
           printf '%s\n' "$notes" > release-notes.md
           gh release create "${GITHUB_REF_NAME}" \
-            "detour-${GITHUB_REF_NAME}-x86_64-unknown-linux-gnu.tar.gz" \
+            "teenager-${GITHUB_REF_NAME}-x86_64-unknown-linux-gnu.tar.gz" \
             --title "${GITHUB_REF_NAME}" \
             --notes-file release-notes.md

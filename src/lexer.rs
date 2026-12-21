@@ -1,12 +1,12 @@
-use crate::error::DetourError;
+use crate::error::TeenagerError;
 use crate::span::Span;
 use crate::token::{Token, TokenKind};
 
-pub fn tokenize(source: &str) -> Result<Vec<Token>, DetourError> {
+pub fn tokenize(source: &str) -> Result<Vec<Token>, TeenagerError> {
     Lexer::new(source).tokenize_all()
 }
 
-pub fn boomer_roast(word: &str, span: Span) -> DetourError {
+pub fn boomer_roast(word: &str, span: Span) -> TeenagerError {
     let (message, suggestion) = match word {
         "let" | "var" | "const" => (
             format!("`{word}`? what are you, forty?"),
@@ -75,11 +75,11 @@ pub fn boomer_roast(word: &str, span: Span) -> DetourError {
         ),
         _ => (
             format!("`{word}` is banned in this bedroom."),
-            "check the Detour syntax table".to_string(),
+            "check the Teenager syntax table".to_string(),
         ),
     };
 
-    DetourError::BoomerSyntax {
+    TeenagerError::BoomerSyntax {
         span,
         found: word.to_string(),
         message,
@@ -169,7 +169,7 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn tokenize_all(mut self) -> Result<Vec<Token>, DetourError> {
+    fn tokenize_all(mut self) -> Result<Vec<Token>, TeenagerError> {
         let mut tokens = Vec::new();
 
         loop {
@@ -252,7 +252,7 @@ impl<'a> Lexer<'a> {
         self.src[start..self.pos].to_string()
     }
 
-    fn scan_number(&mut self, start: usize, line: usize, col: usize) -> Result<f64, DetourError> {
+    fn scan_number(&mut self, start: usize, line: usize, col: usize) -> Result<f64, TeenagerError> {
         while let Some(b) = self.peek() {
             if b.is_ascii_digit() {
                 self.advance_byte();
@@ -271,7 +271,7 @@ impl<'a> Lexer<'a> {
             }
         }
         let slice = &self.src[start..self.pos];
-        slice.parse::<f64>().map_err(|_| DetourError::Syntax {
+        slice.parse::<f64>().map_err(|_| TeenagerError::Syntax {
             span: Span::new(start, self.pos, line, col),
             message: format!("`{slice}` isn't even a real number"),
             snark: "i failed math once and even i know that's wrong.".to_string(),
@@ -283,7 +283,7 @@ impl<'a> Lexer<'a> {
         start: usize,
         line: usize,
         col: usize,
-    ) -> Result<String, DetourError> {
+    ) -> Result<String, TeenagerError> {
         self.advance_byte(); // opening quote
         let mut out = String::new();
         while let Some(ch) = self.advance_char() {
@@ -300,7 +300,7 @@ impl<'a> Lexer<'a> {
                         't' => out.push('\t'),
                         'r' => out.push('\r'),
                         other => {
-                            return Err(DetourError::Syntax {
+                            return Err(TeenagerError::Syntax {
                                 span: Span::new(start, self.pos, line, col),
                                 message: format!("weird escape `\\{other}` in string"),
                                 snark: "stick to `\\n`, `\\t`, `\\\"`, or `\\\\`.".to_string(),
@@ -311,7 +311,7 @@ impl<'a> Lexer<'a> {
                 other => out.push(other),
             }
         }
-        Err(DetourError::Syntax {
+        Err(TeenagerError::Syntax {
             span: Span::new(start, self.pos, line, col),
             message: "unclosed string literal".to_string(),
             snark: "you started yapping with `\"` and literally never closed it.".to_string(),
@@ -323,7 +323,7 @@ impl<'a> Lexer<'a> {
         start: usize,
         line: usize,
         col: usize,
-    ) -> Result<TokenKind, DetourError> {
+    ) -> Result<TokenKind, TeenagerError> {
         let Some(ch) = self.advance_char() else {
             return Ok(TokenKind::Eof);
         };
@@ -373,7 +373,7 @@ impl<'a> Lexer<'a> {
                     self.advance_byte();
                     TokenKind::BangEq
                 } else {
-                    return Err(DetourError::BoomerSyntax {
+                    return Err(TeenagerError::BoomerSyntax {
                         span: Span::new(start, self.pos, line, col),
                         found: "!".to_string(),
                         message: "stop screaming exclamation marks at me.".to_string(),
@@ -383,7 +383,7 @@ impl<'a> Lexer<'a> {
             }
             '&' if self.peek() == Some(b'&') => {
                 self.advance_byte();
-                return Err(DetourError::BoomerSyntax {
+                return Err(TeenagerError::BoomerSyntax {
                     span: Span::new(start, self.pos, line, col),
                     found: "&&".to_string(),
                     message: "`&&`? this isn't a 1978 C textbook.".to_string(),
@@ -392,7 +392,7 @@ impl<'a> Lexer<'a> {
             }
             '|' if self.peek() == Some(b'|') => {
                 self.advance_byte();
-                return Err(DetourError::BoomerSyntax {
+                return Err(TeenagerError::BoomerSyntax {
                     span: Span::new(start, self.pos, line, col),
                     found: "||".to_string(),
                     message: "`||`? nobody types pipes for logic.".to_string(),
@@ -429,7 +429,7 @@ impl<'a> Lexer<'a> {
             ':' => TokenKind::Colon,
             ';' => TokenKind::Semi,
             other => {
-                return Err(DetourError::Syntax {
+                return Err(TeenagerError::Syntax {
                     span: Span::new(start, self.pos, line, col),
                     message: format!("what am i supposed to do with `{other}`?"),
                     snark: "don't mash random keys on my keyboard.".to_string(),
@@ -499,6 +499,6 @@ mod tests {
     #[test]
     fn rejects_boomer_punctuation() {
         let err = tokenize("if !cap { say 1 }").expect_err("must reject !");
-        assert!(matches!(err, DetourError::BoomerSyntax { .. }));
+        assert!(matches!(err, TeenagerError::BoomerSyntax { .. }));
     }
 }

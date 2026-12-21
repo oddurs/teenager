@@ -14,7 +14,7 @@ pub enum TokenKind {
     Text(String),
     Ident(String),
 
-    // Detour keywords
+    // Teenager keywords
     Ugh,
     Fine,
     Please,

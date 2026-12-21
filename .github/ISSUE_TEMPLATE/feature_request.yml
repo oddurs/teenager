@@ -13,6 +13,6 @@ body:
     id: sketch
     attributes:
       label: Proposed syntax or behavior
-      description: Show a short `.dtr` example or command invocation and state how patience, thunks, or curfew interact with it.
+      description: Show a short `.teen` example or command invocation and state how patience, thunks, or curfew interact with it.
     validations:
       required: true

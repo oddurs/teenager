@@ -1,5 +1,5 @@
-use detour::examples::EXAMPLES;
-use detour::{ChoreState, DetourError, RunConfig, inspect_source, run_source};
+use teenager::examples::EXAMPLES;
+use teenager::{ChoreState, RunConfig, TeenagerError, inspect_source, run_source};
 
 #[test]
 fn all_bundled_examples_execute_cleanly() {
@@ -38,7 +38,7 @@ fn boomer_keywords_produce_teenager_diagnostics() {
 
     let mut rendered = String::new();
     for (label, code) in samples {
-        let outcome = inspect_source(&format!("{label}.dtr"), code, RunConfig::default());
+        let outcome = inspect_source(&format!("{label}.teen"), code, RunConfig::default());
         assert!(!outcome.ok, "{label} should fail");
         rendered.push_str(&format!("--- {label} ---\n"));
         rendered.push_str(outcome.diagnostic.as_deref().unwrap_or("missing"));
@@ -60,7 +60,7 @@ fn grounded_mode_forces_lazy_bindings_immediately() {
 
     let grounded_err =
         run_source(code, RunConfig { grounded: true }).expect_err("grounded forces trap");
-    assert!(matches!(grounded_err, DetourError::Runtime { .. }));
+    assert!(matches!(grounded_err, TeenagerError::Runtime { .. }));
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn detects_genuine_self_reference_cycle() {
         say ouroboros
     "#;
     let err = run_source(code, RunConfig::default()).expect_err("must catch cycle");
-    let diag = err.format_diagnostic("cycle.dtr", code);
+    let diag = err.format_diagnostic("cycle.teen", code);
     assert!(diag.contains("circular procrastination"));
 }
 

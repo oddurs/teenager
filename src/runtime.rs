@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::ast::{
     AssignOp, AssignTarget, BinaryOp, Expr, ExprKind, Program, Stmt, StmtKind, UnaryOp,
 };
-use crate::error::DetourError;
+use crate::error::TeenagerError;
 use crate::parser::parse_program;
 use crate::span::Span;
 use crate::value::{
@@ -107,7 +107,7 @@ pub struct InspectOutcome {
     pub diagnostic: Option<String>,
 }
 
-pub fn run_source(source: &str, config: RunConfig) -> Result<RunReport, DetourError> {
+pub fn run_source(source: &str, config: RunConfig) -> Result<RunReport, TeenagerError> {
     let program = parse_program(source)?;
     let mut interp = Interpreter::new(config);
     interp.eval_program(&program)?;
@@ -181,7 +181,7 @@ impl Interpreter {
 
     /// Runs a snippet in the persistent root environment (used by the interactive REPL)
     /// and returns the newly produced report snapshot for this turn.
-    pub fn eval_repl_line(&mut self, source: &str) -> Result<RunReport, DetourError> {
+    pub fn eval_repl_line(&mut self, source: &str) -> Result<RunReport, TeenagerError> {
         let start_out = self.stdout.len();
         let start_talk = self.backtalk.len();
         let program = parse_program(source)?;
@@ -259,7 +259,7 @@ impl Interpreter {
         Mood::from_patience(self.patience)
     }
 
-    fn eval_program(&mut self, program: &Program) -> Result<(), DetourError> {
+    fn eval_program(&mut self, program: &Program) -> Result<(), TeenagerError> {
         if self.config.grounded {
             self.backtalk(
                 "grounded mode active — doing every chore immediately under protest".to_string(),
@@ -274,20 +274,20 @@ impl Interpreter {
         Ok(())
     }
 
-    fn reject_stray_signal(&self, sig: Signal, fallback_span: Span) -> Result<(), DetourError> {
+    fn reject_stray_signal(&self, sig: Signal, fallback_span: Span) -> Result<(), TeenagerError> {
         match sig {
             Signal::None => Ok(()),
-            Signal::Here(_) | Signal::Bail(_) => Err(DetourError::Runtime {
+            Signal::Here(_) | Signal::Bail(_) => Err(TeenagerError::Runtime {
                 span: fallback_span,
                 message: "`here` or `bail` used outside a `chore`".to_string(),
                 snark: "you didn't even assign me a chore to quit from.".to_string(),
             }),
-            Signal::Ragequit(span) => Err(DetourError::Runtime {
+            Signal::Ragequit(span) => Err(TeenagerError::Runtime {
                 span,
                 message: "`ragequit` used outside a loop".to_string(),
                 snark: "there's no loop to storm out of right now.".to_string(),
             }),
-            Signal::ZoneOut(span) => Err(DetourError::Runtime {
+            Signal::ZoneOut(span) => Err(TeenagerError::Runtime {
                 span,
                 message: "`zone_out` used outside a loop".to_string(),
                 snark: "save spacing out for an actual `drag` or `nag_until` loop.".to_string(),
@@ -364,7 +364,7 @@ impl Interpreter {
         amount: i32,
         span: Span,
         reason: Option<String>,
-    ) -> Result<(), DetourError> {
+    ) -> Result<(), TeenagerError> {
         let before = self.mood();
         self.patience = (self.patience - amount).clamp(0, MAX_PATIENCE);
         let after = self.mood();
@@ -383,7 +383,7 @@ impl Interpreter {
 
         if self.patience == 0 {
             self.backtalk("*SLAMS DOOR* i'm done listening.".to_string());
-            return Err(DetourError::DoorSlammed {
+            return Err(TeenagerError::DoorSlammed {
                 span,
                 chores_forced: self.chores_forced_count,
                 snark: "OH MY GOD LEAVE ME ALONE. my patience hit 0/100.".to_string(),
@@ -419,7 +419,7 @@ impl Interpreter {
         }
     }
 
-    fn exec_block(&mut self, stmts: &[Stmt], env: &Env) -> Result<Signal, DetourError> {
+    fn exec_block(&mut self, stmts: &[Stmt], env: &Env) -> Result<Signal, TeenagerError> {
         for stmt in stmts {
             let sig = self.exec_stmt(stmt, env)?;
             if !matches!(sig, Signal::None) {
@@ -429,7 +429,7 @@ impl Interpreter {
         Ok(Signal::None)
     }
 
-    fn exec_stmt(&mut self, stmt: &Stmt, env: &Env) -> Result<Signal, DetourError> {
+    fn exec_stmt(&mut self, stmt: &Stmt, env: &Env) -> Result<Signal, TeenagerError> {
         match &stmt.kind {
             StmtKind::Bind {
                 mutable,
@@ -581,7 +581,7 @@ impl Interpreter {
                     Value::List(list) => list.borrow().clone(),
                     Value::Text(s) => s.chars().map(|c| Value::Text(c.to_string())).collect(),
                     other => {
-                        return Err(DetourError::Runtime {
+                        return Err(TeenagerError::Runtime {
                             span: iter.span,
                             message: format!(
                                 "can't `drag` over a {} (`{other}`)",
@@ -594,7 +594,7 @@ impl Interpreter {
 
                 for (turn, item) in items.into_iter().enumerate() {
                     if turn >= MAX_LOOP_TURNS {
-                        return Err(DetourError::Runtime {
+                        return Err(TeenagerError::Runtime {
                             span: stmt.span,
                             message: format!("loop dragged on past {MAX_LOOP_TURNS} turns"),
                             snark: "this is literally endless labor, i quit.".to_string(),
@@ -633,7 +633,7 @@ impl Interpreter {
                         break;
                     }
                     if turns >= MAX_LOOP_TURNS {
-                        return Err(DetourError::Runtime {
+                        return Err(TeenagerError::Runtime {
                             span: stmt.span,
                             message: format!(
                                 "`nag_until` never became `fr` after {MAX_LOOP_TURNS} turns"
@@ -670,14 +670,14 @@ impl Interpreter {
                     Ok(sig) => Ok(sig),
                     Err(err) => {
                         let excuse_text = match &err {
-                            DetourError::Drama { excuse, .. } => excuse.clone(),
-                            DetourError::DoorSlammed { snark, .. } => {
+                            TeenagerError::Drama { excuse, .. } => excuse.clone(),
+                            TeenagerError::DoorSlammed { snark, .. } => {
                                 // Recover barely enough patience to complain in the blame block.
                                 self.patience = 12;
                                 snark.clone()
                             }
-                            DetourError::Runtime { message, .. } => message.clone(),
-                            DetourError::BoomerSyntax { .. } | DetourError::Syntax { .. } => {
+                            TeenagerError::Runtime { message, .. } => message.clone(),
+                            TeenagerError::BoomerSyntax { .. } | TeenagerError::Syntax { .. } => {
                                 return Err(err);
                             }
                         };
@@ -701,7 +701,7 @@ impl Interpreter {
                 let val = self.force_value(raw, expr.span)?;
                 let excuse = val.to_string();
                 self.backtalk(format!("starting drama: \"{excuse}\""));
-                Err(DetourError::Drama {
+                Err(TeenagerError::Drama {
                     span: stmt.span,
                     excuse,
                 })
@@ -723,7 +723,7 @@ impl Interpreter {
         value_expr: &Expr,
         span: Span,
         env: &Env,
-    ) -> Result<(), DetourError> {
+    ) -> Result<(), TeenagerError> {
         let (chore_id, excuse) =
             self.register_chore(name.to_string(), ChoreKind::Binding, span.line);
 
@@ -760,12 +760,12 @@ impl Interpreter {
         value_expr: &Expr,
         span: Span,
         env: &Env,
-    ) -> Result<(), DetourError> {
+    ) -> Result<(), TeenagerError> {
         self.side_effect_epoch += 1;
         match target {
             AssignTarget::Var(name) => {
                 let Some((holder_env, old_binding)) = lookup_binding_env(env, name) else {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span,
                         message: format!("who even is `{name}`? never heard of them"),
                         snark: "declare variables with `fine name = ...` before reassigning."
@@ -773,7 +773,7 @@ impl Interpreter {
                     });
                 };
                 if !old_binding.mutable {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span,
                         message: format!("`{name}` was declared with `ugh`, not changing it now"),
                         snark: "use `fine` instead of `ugh` if you're gonna be indecisive."
@@ -892,7 +892,7 @@ impl Interpreter {
                         map.borrow_mut().insert(key, new_val);
                         Ok(())
                     }
-                    other => Err(DetourError::Runtime {
+                    other => Err(TeenagerError::Runtime {
                         span: object.span,
                         message: format!("can't index-assign into a {}", other.type_name()),
                         snark: "only lists and `@{...}` vibes have slots to overwrite.".to_string(),
@@ -905,7 +905,7 @@ impl Interpreter {
                 let rhs_raw = self.eval_expr(value_expr, env)?;
                 let rhs = self.force_value(rhs_raw, value_expr.span)?;
                 let Value::Vibe(map) = obj else {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span: object.span,
                         message: format!("can't set `.{field}` on a {} value", obj.type_name()),
                         snark: "dot fields only live on `@{ ... }` vibes.".to_string(),
@@ -928,7 +928,7 @@ impl Interpreter {
         }
     }
 
-    fn exec_bribe(&mut self, expr: &Expr, span: Span, env: &Env) -> Result<(), DetourError> {
+    fn exec_bribe(&mut self, expr: &Expr, span: Span, env: &Env) -> Result<(), TeenagerError> {
         let raw = self.eval_expr(expr, env)?;
         let val = self.force_value(raw, expr.span)?;
         let fingerprint = format!("{}:{}", val.type_name(), val);
@@ -1001,11 +1001,11 @@ impl Interpreter {
         Ok(())
     }
 
-    fn exec_scroll(&mut self, expr: &Expr, span: Span, env: &Env) -> Result<(), DetourError> {
+    fn exec_scroll(&mut self, expr: &Expr, span: Span, env: &Env) -> Result<(), TeenagerError> {
         let raw = self.eval_expr(expr, env)?;
         let val = self.force_value(raw, expr.span)?;
         let Value::Number(mins_f) = val else {
-            return Err(DetourError::Runtime {
+            return Err(TeenagerError::Runtime {
                 span: expr.span,
                 message: "`scroll` expects a number of minutes".to_string(),
                 snark: "example: `scroll 10`.".to_string(),
@@ -1039,7 +1039,7 @@ impl Interpreter {
         Ok(())
     }
 
-    fn cram_current_scope(&mut self, env: &Env, span: Span) -> Result<(), DetourError> {
+    fn cram_current_scope(&mut self, env: &Env, span: Span) -> Result<(), TeenagerError> {
         let cells: Vec<LazyCell> = env
             .borrow()
             .bindings
@@ -1055,7 +1055,7 @@ impl Interpreter {
         Ok(())
     }
 
-    fn flush_top_curfew(&mut self, include_someday: bool) -> Result<(), DetourError> {
+    fn flush_top_curfew(&mut self, include_someday: bool) -> Result<(), TeenagerError> {
         let (later_blocks, someday_blocks) = match self.curfew_stack.last_mut() {
             Some(frame) => (
                 std::mem::take(&mut frame.later),
@@ -1116,7 +1116,7 @@ impl Interpreter {
         Ok(())
     }
 
-    fn eval_expr(&mut self, expr: &Expr, env: &Env) -> Result<Value, DetourError> {
+    fn eval_expr(&mut self, expr: &Expr, env: &Env) -> Result<Value, TeenagerError> {
         match &expr.kind {
             ExprKind::Number(n) => Ok(Value::Number(*n)),
             ExprKind::Text(s) => Ok(Value::Text(s.clone())),
@@ -1124,7 +1124,7 @@ impl Interpreter {
             ExprKind::Ghosted => Ok(Value::Ghosted),
             ExprKind::Var(name) => {
                 let Some((_, binding)) = lookup_binding_env(env, name) else {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span: expr.span,
                         message: format!("who even is `{name}`? never heard of them"),
                         snark: "check your spelling or bind it with `ugh` / `fine` first."
@@ -1194,7 +1194,7 @@ impl Interpreter {
                 match op {
                     UnaryOp::Neg => match val {
                         Value::Number(n) => Ok(Value::Number(-n)),
-                        other => Err(DetourError::Runtime {
+                        other => Err(TeenagerError::Runtime {
                             span: expr.span,
                             message: format!("can't negate a {}", other.type_name()),
                             snark: "minus signs are for numbers.".to_string(),
@@ -1204,7 +1204,7 @@ impl Interpreter {
                 }
             }
             ExprKind::Binary { op, left, right } => {
-                // Short-circuit `and` / `or` so Detour procrastinates on the right-hand side.
+                // Short-circuit `and` / `or` so Teenager procrastinates on the right-hand side.
                 if *op == BinaryOp::And {
                     let l_raw = self.eval_expr(left, env)?;
                     let l_val = self.force_value(l_raw, left.span)?;
@@ -1254,7 +1254,7 @@ impl Interpreter {
                         let v = map.borrow().get(&key).cloned().unwrap_or(Value::Ghosted);
                         self.force_value(v, expr.span)
                     }
-                    other => Err(DetourError::Runtime {
+                    other => Err(TeenagerError::Runtime {
                         span: object.span,
                         message: format!("can't index into a {}", other.type_name()),
                         snark: "only lists, text, and `@{...}` vibes support `[...]`.".to_string(),
@@ -1265,7 +1265,7 @@ impl Interpreter {
                 let obj_raw = self.eval_expr(object, env)?;
                 let obj = self.force_value(obj_raw, object.span)?;
                 let Value::Vibe(map) = obj else {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span: object.span,
                         message: format!("can't read `.{field}` on a {}", obj.type_name()),
                         snark: "dot fields only exist on `@{ ... }` vibes.".to_string(),
@@ -1283,7 +1283,7 @@ impl Interpreter {
         inner: &Expr,
         span: Span,
         env: &Env,
-    ) -> Result<Value, DetourError> {
+    ) -> Result<Value, TeenagerError> {
         if let ExprKind::Var(name) = &inner.kind
             && let Some((_, binding)) = lookup_binding_env(env, name)
         {
@@ -1321,14 +1321,14 @@ impl Interpreter {
         self.force_value(raw, span)
     }
 
-    fn force_value(&mut self, mut val: Value, span: Span) -> Result<Value, DetourError> {
+    fn force_value(&mut self, mut val: Value, span: Span) -> Result<Value, TeenagerError> {
         while let Value::Snoozed(cell) = val {
             val = self.force_cell(&cell, span)?;
         }
         Ok(val)
     }
 
-    fn force_cell(&mut self, cell: &LazyCell, span: Span) -> Result<Value, DetourError> {
+    fn force_cell(&mut self, cell: &LazyCell, span: Span) -> Result<Value, TeenagerError> {
         let pending_snapshot = match &*cell.borrow() {
             CellState::Ready(v) => return self.force_value(v.clone(), span),
             CellState::Pending {
@@ -1339,7 +1339,7 @@ impl Interpreter {
                 ..
             } => {
                 if *evaluating {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span,
                         message: "circular procrastination detected — chore depends on itself"
                             .to_string(),
@@ -1394,7 +1394,7 @@ impl Interpreter {
         args: &[Expr],
         span: Span,
         env: &Env,
-    ) -> Result<Value, DetourError> {
+    ) -> Result<Value, TeenagerError> {
         // Special introspection forms inspect variables WITHOUT forcing them off the floor!
         if let ExprKind::Var(name) = &callee.kind
             && matches!(name.as_str(), "is_stalling" | "excuse")
@@ -1417,7 +1417,7 @@ impl Interpreter {
             }
             Value::Chore(chore) => {
                 if args.len() != chore.params.len() {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span,
                         message: format!(
                             "chore `{}` wanted {} argument(s), you gave {}",
@@ -1458,7 +1458,7 @@ impl Interpreter {
                 }
 
                 if self.call_depth >= MAX_CALL_DEPTH {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span,
                         message: format!(
                             "chore `{}` recursed {MAX_CALL_DEPTH} levels deep",
@@ -1495,14 +1495,14 @@ impl Interpreter {
                     Signal::None => Value::Ghosted,
                     Signal::Here(v) | Signal::Bail(v) => v,
                     Signal::Ragequit(s) => {
-                        return Err(DetourError::Runtime {
+                        return Err(TeenagerError::Runtime {
                             span: s,
                             message: "`ragequit` used outside a loop".to_string(),
                             snark: "use `bail` if you're trying to quit a `chore`.".to_string(),
                         });
                     }
                     Signal::ZoneOut(s) => {
-                        return Err(DetourError::Runtime {
+                        return Err(TeenagerError::Runtime {
                             span: s,
                             message: "`zone_out` used outside a loop".to_string(),
                             snark: "save `zone_out` for loops.".to_string(),
@@ -1517,7 +1517,7 @@ impl Interpreter {
                 }
                 Ok(result)
             }
-            other => Err(DetourError::Runtime {
+            other => Err(TeenagerError::Runtime {
                 span: callee.span,
                 message: format!("`{other}` is a {}, not a `chore`", other.type_name()),
                 snark: "stop trying to call random nouns like functions.".to_string(),
@@ -1531,9 +1531,9 @@ impl Interpreter {
         args: &[Expr],
         span: Span,
         env: &Env,
-    ) -> Result<Value, DetourError> {
+    ) -> Result<Value, TeenagerError> {
         if args.len() != 1 {
-            return Err(DetourError::Runtime {
+            return Err(TeenagerError::Runtime {
                 span,
                 message: format!("`{name}` expects exactly 1 argument"),
                 snark: format!("write `{name}(some_var)`."),
@@ -1543,7 +1543,7 @@ impl Interpreter {
         let (stalling, chore_id) = match &arg.kind {
             ExprKind::Var(var_name) => {
                 let Some((_, binding)) = lookup_binding_env(env, var_name) else {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span: arg.span,
                         message: format!("who even is `{var_name}`? never heard of them"),
                         snark: "bind it with `ugh` or `fine` before checking on it.".to_string(),
@@ -1582,7 +1582,7 @@ impl Interpreter {
         name: &str,
         args: &[Value],
         span: Span,
-    ) -> Result<Value, DetourError> {
+    ) -> Result<Value, TeenagerError> {
         match name {
             "floor" => {
                 expect_arity(name, args, 0, span)?;
@@ -1609,7 +1609,7 @@ impl Interpreter {
                     Value::List(l) => l.borrow().len(),
                     Value::Vibe(m) => m.borrow().len(),
                     other => {
-                        return Err(DetourError::Runtime {
+                        return Err(TeenagerError::Runtime {
                             span,
                             message: format!("`len` doesn't work on a {}", other.type_name()),
                             snark: "measure text, a list, or a `@{...}` vibe.".to_string(),
@@ -1621,7 +1621,7 @@ impl Interpreter {
             "shove" => {
                 expect_arity(name, args, 2, span)?;
                 let Value::List(list) = &args[0] else {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span,
                         message: "`shove(list, item)` needs a list first".to_string(),
                         snark: "i can only shove stuff into a `[...]` list.".to_string(),
@@ -1634,7 +1634,7 @@ impl Interpreter {
             "yank" => {
                 expect_arity(name, args, 1, span)?;
                 let Value::List(list) = &args[0] else {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span,
                         message: "`yank(list)` needs a list".to_string(),
                         snark: "give me an actual list to yank from.".to_string(),
@@ -1646,7 +1646,7 @@ impl Interpreter {
             "keys" => {
                 expect_arity(name, args, 1, span)?;
                 let Value::Vibe(map) = &args[0] else {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span,
                         message: "`keys(vibe)` needs a `@{...}` vibe".to_string(),
                         snark: "only vibes have named keys.".to_string(),
@@ -1665,13 +1665,13 @@ impl Interpreter {
                     Value::Number(n) => Ok(Value::Number(*n)),
                     Value::Bool(b) => Ok(Value::Number(if *b { 1.0 } else { 0.0 })),
                     Value::Text(s) => s.trim().parse::<f64>().map(Value::Number).map_err(|_| {
-                        DetourError::Runtime {
+                        TeenagerError::Runtime {
                             span,
                             message: format!("`{s}` is literally not a number"),
                             snark: "don't ask `num(...)` to parse random words.".to_string(),
                         }
                     }),
-                    other => Err(DetourError::Runtime {
+                    other => Err(TeenagerError::Runtime {
                         span,
                         message: format!("can't turn `{other}` into a number"),
                         snark: "pass text or a number to `num(...)`.".to_string(),
@@ -1714,7 +1714,7 @@ impl Interpreter {
         left: Value,
         right: Value,
         span: Span,
-    ) -> Result<Value, DetourError> {
+    ) -> Result<Value, TeenagerError> {
         match op {
             BinaryOp::Eq => Ok(Value::Bool(left.structural_eq(&right))),
             BinaryOp::NotEq => Ok(Value::Bool(!left.structural_eq(&right))),
@@ -1727,7 +1727,7 @@ impl Interpreter {
                     out.extend(b.borrow().iter().cloned());
                     Ok(Value::List(Rc::new(RefCell::new(out))))
                 }
-                _ => Err(DetourError::Runtime {
+                _ => Err(TeenagerError::Runtime {
                     span,
                     message: format!(
                         "can't add a {} and a {}",
@@ -1747,7 +1747,7 @@ impl Interpreter {
                     let count = (*n as isize).clamp(0, 10_000) as usize;
                     Ok(Value::Text(s.repeat(count)))
                 }
-                _ => Err(DetourError::Runtime {
+                _ => Err(TeenagerError::Runtime {
                     span,
                     message: format!(
                         "can't multiply {} by {}",
@@ -1760,7 +1760,7 @@ impl Interpreter {
             BinaryOp::Div => {
                 let (a, b) = expect_num_pair(&left, &right, span, "/")?;
                 if b == 0.0 {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span,
                         message: "division by zero".to_string(),
                         snark:
@@ -1773,7 +1773,7 @@ impl Interpreter {
             BinaryOp::Rem => {
                 let (a, b) = expect_num_pair(&left, &right, span, "%")?;
                 if b == 0.0 {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span,
                         message: "modulo by zero".to_string(),
                         snark: "you can't take `% 0`, nice try.".to_string(),
@@ -1792,7 +1792,7 @@ impl Interpreter {
                     (end - start).max(0)
                 };
                 if count > 20_000 {
-                    return Err(DetourError::Runtime {
+                    return Err(TeenagerError::Runtime {
                         span,
                         message: format!("range `{start}..{end}` has {count} items — way too big"),
                         snark: "i'm not counting past twenty thousand for you.".to_string(),
@@ -1827,7 +1827,7 @@ impl Interpreter {
                         };
                         Ok(Value::Bool(res))
                     }
-                    _ => Err(DetourError::Runtime {
+                    _ => Err(TeenagerError::Runtime {
                         span,
                         message: format!(
                             "can't compare {} with {}",
@@ -1869,11 +1869,11 @@ fn expect_arity(
     args: &[Value],
     expected: usize,
     span: Span,
-) -> Result<(), DetourError> {
+) -> Result<(), TeenagerError> {
     if args.len() == expected {
         Ok(())
     } else {
-        Err(DetourError::Runtime {
+        Err(TeenagerError::Runtime {
             span,
             message: format!("`{name}` takes {expected} argument(s), got {}", args.len()),
             snark: "count your arguments again.".to_string(),
@@ -1881,10 +1881,10 @@ fn expect_arity(
     }
 }
 
-fn expect_num(val: &Value, span: Span, context: &str) -> Result<f64, DetourError> {
+fn expect_num(val: &Value, span: Span, context: &str) -> Result<f64, TeenagerError> {
     match val {
         Value::Number(n) => Ok(*n),
-        other => Err(DetourError::Runtime {
+        other => Err(TeenagerError::Runtime {
             span,
             message: format!("`{context}` wanted a number, got {}", other.type_name()),
             snark: "pass an actual number.".to_string(),
@@ -1897,10 +1897,10 @@ fn expect_num_pair(
     right: &Value,
     span: Span,
     op: &str,
-) -> Result<(f64, f64), DetourError> {
+) -> Result<(f64, f64), TeenagerError> {
     match (left, right) {
         (Value::Number(a), Value::Number(b)) => Ok((*a, *b)),
-        _ => Err(DetourError::Runtime {
+        _ => Err(TeenagerError::Runtime {
             span,
             message: format!(
                 "`{op}` needs two numbers, got {} and {}",
@@ -1912,9 +1912,9 @@ fn expect_num_pair(
     }
 }
 
-fn value_to_index(idx: &Value, len: usize, span: Span) -> Result<usize, DetourError> {
+fn value_to_index(idx: &Value, len: usize, span: Span) -> Result<usize, TeenagerError> {
     let Value::Number(n) = idx else {
-        return Err(DetourError::Runtime {
+        return Err(TeenagerError::Runtime {
             span,
             message: format!("list index must be a number, got {}", idx.type_name()),
             snark: "use a whole number index like `xs[0]`.".to_string(),
@@ -1923,7 +1923,7 @@ fn value_to_index(idx: &Value, len: usize, span: Span) -> Result<usize, DetourEr
     let raw = *n as isize;
     let resolved = if raw < 0 { (len as isize) + raw } else { raw };
     if resolved < 0 || (resolved as usize) >= len {
-        return Err(DetourError::Runtime {
+        return Err(TeenagerError::Runtime {
             span,
             message: format!("index {raw} is out of bounds for length {len}"),
             snark: "there's literally nothing in that slot.".to_string(),
@@ -2005,7 +2005,7 @@ mod tests {
             say total
         "#;
         let err = run_source(harsh, RunConfig::default()).expect_err("must slam door");
-        assert!(matches!(err, DetourError::DoorSlammed { .. }));
+        assert!(matches!(err, TeenagerError::DoorSlammed { .. }));
 
         let bribed = r#"
             fine total = 0

@@ -182,7 +182,7 @@ cmd_commit() {
     msg=$1
     top=$(git rev-parse --show-toplevel)
 
-    tmp_msg=$(mktemp "${TMPDIR:-/tmp}/detour-commit.XXXXXX")
+    tmp_msg=$(mktemp "${TMPDIR:-/tmp}/teenager-commit.XXXXXX")
     trap 'rm -f "$tmp_msg"' EXIT INT TERM
     printf '%s\n' "$msg" > "$tmp_msg"
 
@@ -240,7 +240,7 @@ cmd_pr() {
     say "pushing $current_branch to origin"
     git push -u origin HEAD
 
-    tmp_body=$(mktemp "${TMPDIR:-/tmp}/detour-pr-body.XXXXXX")
+    tmp_body=$(mktemp "${TMPDIR:-/tmp}/teenager-pr-body.XXXXXX")
     trap 'rm -f "$tmp_body"' EXIT INT TERM
 
     if [ -n "$pr_body_file" ]; then

@@ -4,7 +4,7 @@ expression: rendered
 ---
 --- let_var ---
 boomer alert: `let`? what are you, forty?
- --> let_var.dtr:1:1
+ --> let_var.teen:1:1
    |
  1 | let homework = 10
    | ^~~
@@ -12,7 +12,7 @@ boomer alert: `let`? what are you, forty?
 
 --- function_kw ---
 boomer alert: nobody calls it `function`. it's literally a chore.
- --> function_kw.dtr:1:1
+ --> function_kw.teen:1:1
    |
  1 | function clean() { return 1 }
    | ^~~~~~~~
@@ -20,7 +20,7 @@ boomer alert: nobody calls it `function`. it's literally a chore.
 
 --- bool_kw ---
 boomer alert: ok boomer, nobody says `true` anymore.
- --> bool_kw.dtr:1:10
+ --> bool_kw.teen:1:10
    |
  1 | ugh ok = true
    |          ^~~~
@@ -28,7 +28,7 @@ boomer alert: ok boomer, nobody says `true` anymore.
 
 --- null_kw ---
 boomer alert: `null` is prehistoric. they left you on read.
- --> null_kw.dtr:1:11
+ --> null_kw.teen:1:11
    |
  1 | ugh who = null
    |           ^~~~
@@ -36,7 +36,7 @@ boomer alert: `null` is prehistoric. they left you on read.
 
 --- else_kw ---
 boomer alert: `else`? cringe.
- --> else_kw.dtr:1:17
+ --> else_kw.teen:1:17
    |
  1 | if fr { say 1 } else { say 2 }
    |                 ^~~~
@@ -44,7 +44,7 @@ boomer alert: `else`? cringe.
 
 --- print_kw ---
 boomer alert: `print`? do i look like an office printer?
- --> print_kw.dtr:1:1
+ --> print_kw.teen:1:1
    |
  1 | print("hello")
    | ^~~~~
@@ -52,7 +52,7 @@ boomer alert: `print`? do i look like an office printer?
 
 --- bang_op ---
 boomer alert: stop screaming exclamation marks at me.
- --> bang_op.dtr:1:12
+ --> bang_op.teen:1:12
    |
  1 | ugh nope = !fr
    |            ^
