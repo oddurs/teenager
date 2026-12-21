@@ -126,7 +126,7 @@ cmd_doctor() {
 
     if command -v gh >/dev/null 2>&1; then
         if ! gh auth status >/dev/null 2>&1; then
-            printf '%s\n' "problem: gh is not authenticated (`gh auth status` failed)" >&2
+            printf '%s\n' 'problem: gh is not authenticated (`gh auth status` failed)' >&2
             problems=$((problems + 1))
         fi
     fi
