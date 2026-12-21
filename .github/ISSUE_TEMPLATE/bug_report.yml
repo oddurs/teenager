@@ -5,8 +5,8 @@ body:
   - type: textarea
     id: program
     attributes:
-      label: Minimal Detour program
-      description: Paste the smallest `.dtr` snippet or CLI command that triggers the defect.
+      label: Minimal Teenager program
+      description: Paste the smallest `.teen` snippet or CLI command that triggers the defect.
       render: text
     validations:
       required: true
@@ -21,13 +21,13 @@ body:
     id: expected
     attributes:
       label: Expected output
-      description: What Detour should have done instead.
+      description: What Teenager should have done instead.
     validations:
       required: true
   - type: input
     id: environment
     attributes:
       label: OS and version
-      placeholder: "Linux x86_64, detour 0.1.0"
+      placeholder: "Linux x86_64, teenager 0.1.0"
     validations:
       required: false

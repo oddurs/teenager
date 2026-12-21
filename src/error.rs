@@ -5,7 +5,7 @@ use crate::span::{Span, render_snippet};
 
 #[derive(Debug, Clone, PartialEq, Eq, Error, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum DetourError {
+pub enum TeenagerError {
     #[error("boomer syntax at line {}, col {}: {message} ({suggestion})", span.line, span.col)]
     BoomerSyntax {
         span: Span,
@@ -39,7 +39,7 @@ pub enum DetourError {
     Drama { span: Span, excuse: String },
 }
 
-impl DetourError {
+impl TeenagerError {
     pub fn span(&self) -> Span {
         match self {
             Self::BoomerSyntax { span, .. }

@@ -39,7 +39,7 @@ pub fn serve(host: &str, port: u16) -> Result<(), StudioError> {
         addr: addr.clone(),
         source,
     })?;
-    eprintln!("Detour workbench listening on http://{addr}");
+    eprintln!("Teenager workbench listening on http://{addr}");
 
     for mut stream in listener.incoming().flatten() {
         let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
@@ -86,7 +86,7 @@ pub fn route_request(method: &str, path: &str, body: &[u8]) -> (u16, &'static st
                 }
             };
             let outcome = inspect_source(
-                "studio.dtr",
+                "studio.teen",
                 &req.source,
                 RunConfig {
                     grounded: req.grounded,

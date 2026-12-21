@@ -1,12 +1,12 @@
 use crate::ast::{
     AssignOp, AssignTarget, BinaryOp, Expr, ExprKind, Program, Stmt, StmtKind, UnaryOp,
 };
-use crate::error::DetourError;
+use crate::error::TeenagerError;
 use crate::lexer::{boomer_roast, tokenize};
 use crate::span::Span;
 use crate::token::{Token, TokenKind};
 
-pub fn parse_program(source: &str) -> Result<Program, DetourError> {
+pub fn parse_program(source: &str) -> Result<Program, TeenagerError> {
     let tokens = tokenize(source)?;
     let mut parser = Parser { tokens, cursor: 0 };
     let mut stmts = Vec::new();
@@ -43,7 +43,7 @@ impl Parser {
         }
     }
 
-    fn expect(&mut self, expected: &TokenKind, context: &str) -> Result<Token, DetourError> {
+    fn expect(&mut self, expected: &TokenKind, context: &str) -> Result<Token, TeenagerError> {
         let tok = self.peek().clone();
         if let TokenKind::Boomer(word) = &tok.kind {
             return Err(boomer_roast(word, tok.span));
@@ -51,7 +51,7 @@ impl Parser {
         if std::mem::discriminant(&tok.kind) == std::mem::discriminant(expected) {
             Ok(self.advance())
         } else {
-            Err(DetourError::Syntax {
+            Err(TeenagerError::Syntax {
                 span: tok.span,
                 message: format!(
                     "expected {} {context}, got {}",
@@ -63,7 +63,7 @@ impl Parser {
         }
     }
 
-    fn expect_ident(&mut self, context: &str) -> Result<(String, Span), DetourError> {
+    fn expect_ident(&mut self, context: &str) -> Result<(String, Span), TeenagerError> {
         let tok = self.peek().clone();
         match tok.kind {
             TokenKind::Ident(name) => {
@@ -71,7 +71,7 @@ impl Parser {
                 Ok((name, tok.span))
             }
             TokenKind::Boomer(word) => Err(boomer_roast(&word, tok.span)),
-            other => Err(DetourError::Syntax {
+            other => Err(TeenagerError::Syntax {
                 span: tok.span,
                 message: format!("expected a name {context}, got {}", other.describe()),
                 snark: "things need actual names, i'm not a mind reader.".to_string(),
@@ -79,14 +79,14 @@ impl Parser {
         }
     }
 
-    fn expect_field_name(&mut self) -> Result<(String, Span), DetourError> {
+    fn expect_field_name(&mut self) -> Result<(String, Span), TeenagerError> {
         let tok = self.peek().clone();
         match tok.kind {
             TokenKind::Ident(name) | TokenKind::Boomer(name) => {
                 self.advance();
                 Ok((name, tok.span))
             }
-            other => Err(DetourError::Syntax {
+            other => Err(TeenagerError::Syntax {
                 span: tok.span,
                 message: format!("expected a field name, got {}", other.describe()),
                 snark: "put a real key name there.".to_string(),
@@ -94,7 +94,7 @@ impl Parser {
         }
     }
 
-    fn parse_block(&mut self) -> Result<(Vec<Stmt>, Span), DetourError> {
+    fn parse_block(&mut self) -> Result<(Vec<Stmt>, Span), TeenagerError> {
         let open = self.expect(&TokenKind::LBrace, "to open block")?;
         let mut stmts = Vec::new();
         self.skip_semis();
@@ -106,7 +106,7 @@ impl Parser {
         Ok((stmts, open.span.merge(close.span)))
     }
 
-    fn parse_stmt(&mut self) -> Result<Stmt, DetourError> {
+    fn parse_stmt(&mut self) -> Result<Stmt, TeenagerError> {
         let tok = self.peek().clone();
         match &tok.kind {
             TokenKind::Boomer(word) => Err(boomer_roast(word, tok.span)),
@@ -170,7 +170,7 @@ impl Parser {
             TokenKind::Whatever => {
                 let t = self.advance();
                 if matches!(self.peek().kind, TokenKind::LBrace) {
-                    return Err(DetourError::Syntax {
+                    return Err(TeenagerError::Syntax {
                         span: t.span,
                         message: "`whatever { ... }` only goes right after an `if` block"
                             .to_string(),
@@ -184,7 +184,7 @@ impl Parser {
                 })
             }
             TokenKind::If => self.parse_if(),
-            TokenKind::AsIf => Err(DetourError::Syntax {
+            TokenKind::AsIf => Err(TeenagerError::Syntax {
                 span: tok.span,
                 message: "`as_if` without an `if` before it".to_string(),
                 snark: "you can't start an argument halfway through.".to_string(),
@@ -219,7 +219,7 @@ impl Parser {
         }
     }
 
-    fn parse_bind(&mut self, mutable: bool) -> Result<Stmt, DetourError> {
+    fn parse_bind(&mut self, mutable: bool) -> Result<Stmt, TeenagerError> {
         let start = self.advance().span;
         let (name, _) = self.expect_ident("after binding keyword")?;
         self.expect(&TokenKind::Eq, "after variable name")?;
@@ -235,7 +235,7 @@ impl Parser {
         })
     }
 
-    fn parse_please_stmt(&mut self) -> Result<Stmt, DetourError> {
+    fn parse_please_stmt(&mut self) -> Result<Stmt, TeenagerError> {
         let start = self.advance().span;
         match &self.peek().kind {
             TokenKind::Say => {
@@ -270,7 +270,7 @@ impl Parser {
                     span,
                 })
             }
-            other => Err(DetourError::Syntax {
+            other => Err(TeenagerError::Syntax {
                 span: self.peek().span,
                 message: format!(
                     "`please` goes before `say`, `yell`, `nag`, or `cram` — not {}",
@@ -281,7 +281,7 @@ impl Parser {
         }
     }
 
-    fn parse_chore_def(&mut self) -> Result<Stmt, DetourError> {
+    fn parse_chore_def(&mut self) -> Result<Stmt, TeenagerError> {
         let start = self.advance().span;
         let (name, _) = self.expect_ident("for chore")?;
         let params = self.parse_param_list()?;
@@ -292,7 +292,7 @@ impl Parser {
         })
     }
 
-    fn parse_param_list(&mut self) -> Result<Vec<String>, DetourError> {
+    fn parse_param_list(&mut self) -> Result<Vec<String>, TeenagerError> {
         self.expect(&TokenKind::LParen, "for chore parameters")?;
         let mut params = Vec::new();
         if !matches!(self.peek().kind, TokenKind::RParen) {
@@ -313,7 +313,7 @@ impl Parser {
         Ok(params)
     }
 
-    fn parse_say(&mut self, polite: bool, loud: bool) -> Result<Stmt, DetourError> {
+    fn parse_say(&mut self, polite: bool, loud: bool) -> Result<Stmt, TeenagerError> {
         let start = self.advance().span;
         let expr = self.parse_expr()?;
         let span = start.merge(expr.span);
@@ -332,7 +332,7 @@ impl Parser {
             )
     }
 
-    fn parse_here(&mut self) -> Result<Stmt, DetourError> {
+    fn parse_here(&mut self) -> Result<Stmt, TeenagerError> {
         let start = self.advance().span;
         if self.has_same_line_expr() {
             let expr = self.parse_expr()?;
@@ -349,7 +349,7 @@ impl Parser {
         }
     }
 
-    fn parse_bail(&mut self) -> Result<Stmt, DetourError> {
+    fn parse_bail(&mut self) -> Result<Stmt, TeenagerError> {
         let start = self.advance().span;
         if self.has_same_line_expr() {
             let expr = self.parse_expr()?;
@@ -366,7 +366,7 @@ impl Parser {
         }
     }
 
-    fn parse_if(&mut self) -> Result<Stmt, DetourError> {
+    fn parse_if(&mut self) -> Result<Stmt, TeenagerError> {
         let start = self.advance().span;
         let first_cond = self.parse_expr()?;
         let (first_body, mut end_span) = self.parse_block()?;
@@ -403,7 +403,7 @@ impl Parser {
         })
     }
 
-    fn parse_drag(&mut self) -> Result<Stmt, DetourError> {
+    fn parse_drag(&mut self) -> Result<Stmt, TeenagerError> {
         let start = self.advance().span;
         let (var, _) = self.expect_ident("after `drag`")?;
         self.expect(&TokenKind::In, "after loop variable")?;
@@ -415,7 +415,7 @@ impl Parser {
         })
     }
 
-    fn parse_nag_until(&mut self) -> Result<Stmt, DetourError> {
+    fn parse_nag_until(&mut self) -> Result<Stmt, TeenagerError> {
         let start = self.advance().span;
         let cond = self.parse_expr()?;
         let (body, end) = self.parse_block()?;
@@ -425,7 +425,7 @@ impl Parser {
         })
     }
 
-    fn parse_try_me(&mut self) -> Result<Stmt, DetourError> {
+    fn parse_try_me(&mut self) -> Result<Stmt, TeenagerError> {
         let start = self.advance().span;
         let (try_body, _) = self.parse_block()?;
         if let TokenKind::Boomer(word) = &self.peek().kind
@@ -446,7 +446,7 @@ impl Parser {
         })
     }
 
-    fn parse_expr_or_assign_stmt(&mut self) -> Result<Stmt, DetourError> {
+    fn parse_expr_or_assign_stmt(&mut self) -> Result<Stmt, TeenagerError> {
         let expr = self.parse_expr()?;
         let assign_op = match self.peek().kind {
             TokenKind::Eq => Some(AssignOp::Set),
@@ -468,7 +468,7 @@ impl Parser {
                     field,
                 },
                 _ => {
-                    return Err(DetourError::Syntax {
+                    return Err(TeenagerError::Syntax {
                         span: expr.span.merge(op_tok.span),
                         message: "you can't assign to that expression".to_string(),
                         snark: "assign to a `fine` variable, a list slot, or a vibe field."
@@ -491,11 +491,11 @@ impl Parser {
         })
     }
 
-    fn parse_expr(&mut self) -> Result<Expr, DetourError> {
+    fn parse_expr(&mut self) -> Result<Expr, TeenagerError> {
         self.parse_or()
     }
 
-    fn parse_or(&mut self) -> Result<Expr, DetourError> {
+    fn parse_or(&mut self) -> Result<Expr, TeenagerError> {
         let mut left = self.parse_and()?;
         while matches!(self.peek().kind, TokenKind::Or) {
             self.advance();
@@ -513,7 +513,7 @@ impl Parser {
         Ok(left)
     }
 
-    fn parse_and(&mut self) -> Result<Expr, DetourError> {
+    fn parse_and(&mut self) -> Result<Expr, TeenagerError> {
         let mut left = self.parse_equality()?;
         while matches!(self.peek().kind, TokenKind::And) {
             self.advance();
@@ -531,7 +531,7 @@ impl Parser {
         Ok(left)
     }
 
-    fn parse_equality(&mut self) -> Result<Expr, DetourError> {
+    fn parse_equality(&mut self) -> Result<Expr, TeenagerError> {
         let mut left = self.parse_comparison()?;
         loop {
             let op = match self.peek().kind {
@@ -554,7 +554,7 @@ impl Parser {
         Ok(left)
     }
 
-    fn parse_comparison(&mut self) -> Result<Expr, DetourError> {
+    fn parse_comparison(&mut self) -> Result<Expr, TeenagerError> {
         let mut left = self.parse_range()?;
         loop {
             let op = match self.peek().kind {
@@ -579,7 +579,7 @@ impl Parser {
         Ok(left)
     }
 
-    fn parse_range(&mut self) -> Result<Expr, DetourError> {
+    fn parse_range(&mut self) -> Result<Expr, TeenagerError> {
         let left = self.parse_term()?;
         let op = match self.peek().kind {
             TokenKind::DotDot => Some(BinaryOp::Range),
@@ -603,7 +603,7 @@ impl Parser {
         }
     }
 
-    fn parse_term(&mut self) -> Result<Expr, DetourError> {
+    fn parse_term(&mut self) -> Result<Expr, TeenagerError> {
         let mut left = self.parse_factor()?;
         loop {
             let op = match self.peek().kind {
@@ -626,7 +626,7 @@ impl Parser {
         Ok(left)
     }
 
-    fn parse_factor(&mut self) -> Result<Expr, DetourError> {
+    fn parse_factor(&mut self) -> Result<Expr, TeenagerError> {
         let mut left = self.parse_unary()?;
         loop {
             let op = match self.peek().kind {
@@ -650,7 +650,7 @@ impl Parser {
         Ok(left)
     }
 
-    fn parse_unary(&mut self) -> Result<Expr, DetourError> {
+    fn parse_unary(&mut self) -> Result<Expr, TeenagerError> {
         let tok = self.peek().clone();
         match tok.kind {
             TokenKind::Minus => {
@@ -715,7 +715,7 @@ impl Parser {
         }
     }
 
-    fn parse_postfix(&mut self) -> Result<Expr, DetourError> {
+    fn parse_postfix(&mut self) -> Result<Expr, TeenagerError> {
         let mut expr = self.parse_primary()?;
         loop {
             let next = self.peek().clone();
@@ -777,7 +777,7 @@ impl Parser {
         Ok(expr)
     }
 
-    fn parse_primary(&mut self) -> Result<Expr, DetourError> {
+    fn parse_primary(&mut self) -> Result<Expr, TeenagerError> {
         let tok = self.peek().clone();
         match tok.kind {
             TokenKind::Boomer(word) => Err(boomer_roast(&word, tok.span)),
@@ -895,7 +895,7 @@ impl Parser {
                     span: start.merge(end),
                 })
             }
-            other => Err(DetourError::Syntax {
+            other => Err(TeenagerError::Syntax {
                 span: tok.span,
                 message: format!("expected an expression, got {}", other.describe()),
                 snark: "that sentence literally doesn't make sense.".to_string(),
@@ -931,7 +931,7 @@ mod tests {
     #[test]
     fn roasts_boomer_keywords_with_exact_hint() {
         let err = parse_program("let x = true").expect_err("must roast let");
-        let diag = err.format_diagnostic("test.dtr", "let x = true");
+        let diag = err.format_diagnostic("test.teen", "let x = true");
         assert!(diag.contains("boomer alert"));
         assert!(diag.contains("ugh name ="));
     }

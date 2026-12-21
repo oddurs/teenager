@@ -1,10 +1,10 @@
 [package]
-name = "detour"
+name = "teenager"
 version = "0.1.0"
 edition = "2024"
 description = "An interpreted programming language that defers chores until curfew and talks back."
 license = "MIT"
-repository = "https://github.com/oddurs/detour"
+repository = "https://github.com/oddurs/teenager"
 readme = "README.md"
 keywords = ["programming-language", "interpreter", "esolang"]
 categories = ["compilers", "command-line-utilities"]

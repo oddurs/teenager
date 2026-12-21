@@ -171,7 +171,7 @@ async function runCurrentSource() {
     renderOutcome(payload);
   } catch (err) {
     diagnosticBox.hidden = false;
-    diagnosticText.textContent = `Could not reach local Detour server (${err instanceof Error ? err.message : "request failed"}).`;
+    diagnosticText.textContent = `Could not reach local Teenager server (${err instanceof Error ? err.message : "request failed"}).`;
     stdoutBox.hidden = true;
     stdoutEmpty.hidden = true;
     runStatus.textContent = "Connection error";

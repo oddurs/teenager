@@ -5,14 +5,14 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context, bail};
-use detour::examples::EXAMPLES;
-use detour::{ChoreState, Interpreter, RunConfig, inspect_source, parse_program, studio};
+use teenager::examples::EXAMPLES;
+use teenager::{ChoreState, Interpreter, RunConfig, inspect_source, parse_program, studio};
 
 fn main() -> ExitCode {
     match try_main() {
         Ok(code) => code,
         Err(err) => {
-            eprintln!("detour: {err:#}");
+            eprintln!("teenager: {err:#}");
             ExitCode::from(2)
         }
     }
@@ -38,7 +38,7 @@ fn try_main() -> anyhow::Result<ExitCode> {
                 return Ok(ExitCode::SUCCESS);
             }
             "-V" | "--version" | "version" => {
-                println!("detour {}", detour::version());
+                println!("teenager {}", teenager::version());
                 return Ok(ExitCode::SUCCESS);
             }
             "--headphones" => headphones = true,
@@ -58,7 +58,7 @@ fn try_main() -> anyhow::Result<ExitCode> {
                 port_override = Some(val.parse::<u16>().context("invalid `--port` number")?);
             }
             flag if flag.starts_with('-') => {
-                bail!("unknown flag `{flag}` (try `detour --help`)");
+                bail!("unknown flag `{flag}` (try `teenager --help`)");
             }
             _ => positional.push(std::mem::take(&mut args[i])),
         }
@@ -74,19 +74,19 @@ fn try_main() -> anyhow::Result<ExitCode> {
     match positional[0].as_str() {
         "run" => {
             let Some(path) = positional.get(1) else {
-                bail!("`detour run` needs a `.dtr` file path");
+                bail!("`teenager run` needs a `.teen` file path");
             };
             run_file(path, config, headphones)
         }
         "eval" => {
             let Some(code) = positional.get(1) else {
-                bail!("`detour eval` needs a code string");
+                bail!("`teenager eval` needs a code string");
             };
             Ok(execute_snippet("<eval>", code, config, headphones))
         }
         "check" => {
             let Some(path) = positional.get(1) else {
-                bail!("`detour check` needs a `.dtr` file path");
+                bail!("`teenager check` needs a `.teen` file path");
             };
             check_file(path)
         }
@@ -106,7 +106,7 @@ fn try_main() -> anyhow::Result<ExitCode> {
                         .with_context(|| format!("invalid PORT={raw:?}"))?,
                     Err(_) => {
                         bail!(
-                            "missing port: run via `portal run -- detour studio` or pass `--port`"
+                            "missing port: run via `portal run -- teenager studio` or pass `--port`"
                         )
                     }
                 },
@@ -182,15 +182,15 @@ fn run_repl(config: RunConfig, headphones: bool) -> anyhow::Result<ExitCode> {
     let mut interp = Interpreter::new(config);
 
     eprintln!(
-        "detour {} — type code, `:floor`, `:mood`, `:cram`, `:help`, or `:quit`.",
-        detour::version()
+        "teenager {} — type code, `:floor`, `:mood`, `:cram`, `:help`, or `:quit`.",
+        teenager::version()
     );
 
     let mut reader = stdin.lock();
     let mut line = String::new();
     loop {
         line.clear();
-        print!("detour [{}]> ", interp.mood().label());
+        print!("teenager [{}]> ", interp.mood().label());
         stdout.flush()?;
         if reader.read_line(&mut line)? == 0 {
             eprintln!("\nk bye.");
@@ -257,7 +257,7 @@ fn run_repl(config: RunConfig, headphones: bool) -> anyhow::Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-fn print_repl_turn(rep: &detour::RunReport, headphones: bool) {
+fn print_repl_turn(rep: &teenager::RunReport, headphones: bool) {
     if !headphones {
         for entry in &rep.backtalk {
             eprintln!(
@@ -279,22 +279,22 @@ fn print_repl_turn(rep: &detour::RunReport, headphones: bool) {
 fn print_help() {
     println!(
         "\
-detour {} — a programming language that procrastinates and talks back
+teenager {} — a programming language that procrastinates and talks back
 
 usage:
-  detour [file.dtr] [--headphones] [--ground]
-  detour run <file.dtr> [--headphones] [--ground]
-  detour eval \"<code>\" [--headphones] [--ground]
-  detour check <file.dtr>
-  detour repl [--headphones] [--ground]
-  detour examples
-  detour studio [--host 127.0.0.1] [--port <port>]
+  teenager [file.teen] [--headphones] [--ground]
+  teenager run <file.teen> [--headphones] [--ground]
+  teenager eval \"<code>\" [--headphones] [--ground]
+  teenager check <file.teen>
+  teenager repl [--headphones] [--ground]
+  teenager examples
+  teenager studio [--host 127.0.0.1] [--port <port>]
 
 flags:
   --headphones   mute eye-rolls and backtalk on stderr
   --ground       disable lazy procrastination and force every chore immediately
   -h, --help     show this help
   -V, --version  print version",
-        detour::version()
+        teenager::version()
     );
 }

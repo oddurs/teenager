@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability report
-    url: https://github.com/oddurs/detour/security/advisories/new
+    url: https://github.com/oddurs/teenager/security/advisories/new
     about: Report security issues privately rather than in a public issue.
