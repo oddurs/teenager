@@ -1,0 +1,13 @@
+btw Detour puts every `ugh` binding on its bedroom floor until forced.
+btw If nobody checks a chore before curfew, Detour never runs it at all.
+
+ugh ap_calculus = 100 / 0
+ugh clean_closet = "shoved everything into a laundry basket"
+ugh group_chat = "omw (still in bed)"
+
+say "stalling on calculus? " + is_stalling(ap_calculus)
+say "excuse: " + excuse(ap_calculus)
+say "currently on the floor: " + text(floor())
+
+please say "texting back: " + group_chat
+say "still on the floor: " + text(floor())

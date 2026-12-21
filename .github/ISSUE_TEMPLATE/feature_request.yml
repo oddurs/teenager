@@ -1,0 +1,18 @@
+name: Feature request
+description: Propose a language construct, diagnostic, CLI option, or workbench improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or missing capability
+      description: What cannot be expressed or inspected cleanly today?
+    validations:
+      required: true
+  - type: textarea
+    id: sketch
+    attributes:
+      label: Proposed syntax or behavior
+      description: Show a short `.dtr` example or command invocation and state how patience, thunks, or curfew interact with it.
+    validations:
+      required: true

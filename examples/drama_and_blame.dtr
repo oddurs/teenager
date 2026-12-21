@@ -1,0 +1,24 @@
+btw Vibes (`@{ ... }`), closures, dramatic excuses, and zero accountability.
+
+fine status = @{
+    outfit: "oversized hoodie",
+    battery: 4,
+    room_clean: cap,
+}
+
+chore borrow_car(tank_percent) {
+    if tank_percent < 15 {
+        dramatic "the gas light was ALREADY on when i got it"
+    }
+    here "took the civic to get boba"
+}
+
+try_me {
+    say "fit check: " + status.outfit + " (" + status.battery + "% battery)"
+    say borrow_car(6)
+} blame excuse_msg {
+    yell "not my fault: " + excuse_msg
+}
+
+bribe 25
+please say borrow_car(40)

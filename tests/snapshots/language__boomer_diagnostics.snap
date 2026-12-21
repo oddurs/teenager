@@ -1,0 +1,59 @@
+---
+source: tests/language.rs
+expression: rendered
+---
+--- let_var ---
+boomer alert: `let`? what are you, forty?
+ --> let_var.dtr:1:1
+   |
+ 1 | let homework = 10
+   | ^~~
+ = try speaking my language: write `ugh name = ...` (or `fine name = ...` if you're gonna change it later)
+
+--- function_kw ---
+boomer alert: nobody calls it `function`. it's literally a chore.
+ --> function_kw.dtr:1:1
+   |
+ 1 | function clean() { return 1 }
+   | ^~~~~~~~
+ = try speaking my language: write `chore name(args) { ... }`
+
+--- bool_kw ---
+boomer alert: ok boomer, nobody says `true` anymore.
+ --> bool_kw.dtr:1:10
+   |
+ 1 | ugh ok = true
+   |          ^~~~
+ = try speaking my language: write `fr` (for real)
+
+--- null_kw ---
+boomer alert: `null` is prehistoric. they left you on read.
+ --> null_kw.dtr:1:11
+   |
+ 1 | ugh who = null
+   |           ^~~~
+ = try speaking my language: write `ghosted`
+
+--- else_kw ---
+boomer alert: `else`? cringe.
+ --> else_kw.dtr:1:17
+   |
+ 1 | if fr { say 1 } else { say 2 }
+   |                 ^~~~
+ = try speaking my language: write `whatever { ... }` for the fallback, or `as_if cond { ... }`
+
+--- print_kw ---
+boomer alert: `print`? do i look like an office printer?
+ --> print_kw.dtr:1:1
+   |
+ 1 | print("hello")
+   | ^~~~~
+ = try speaking my language: tell me to `say expr` (or `please say expr`, or `yell expr`)
+
+--- bang_op ---
+boomer alert: stop screaming exclamation marks at me.
+ --> bang_op.dtr:1:12
+   |
+ 1 | ugh nope = !fr
+   |            ^
+ = try speaking my language: write `not expr` instead of `!expr`

@@ -1,0 +1,12 @@
+btw Ask a teenager the same pure question twice and it snaps back
+btw instead of recomputing the answer.
+
+chore fib(n) {
+    if n <= 1 {
+        here n
+    }
+    here fib(n - 1) + fib(n - 2)
+}
+
+please say "fib(12) = " + fib(12)
+say "asking fib(12) a second time: " + fib(12)

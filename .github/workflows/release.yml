@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain
+
+      - name: Run verification seam
+        run: ./scripts/task check
+
+      - name: Build release binary
+        run: |
+          cargo build --locked --release
+          tar -C target/release -czf "detour-${GITHUB_REF_NAME}-x86_64-unknown-linux-gnu.tar.gz" detour
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          notes=$(gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+            -f tag_name="${GITHUB_REF_NAME}" --jq .body \
+            | sed -E '/(co-authored-by:.*(claude|anthropic|openai|gemini|copilot|cursor|assistant)|generated (with|by))/Id')
+          printf '%s\n' "$notes" > release-notes.md
+          gh release create "${GITHUB_REF_NAME}" \
+            "detour-${GITHUB_REF_NAME}-x86_64-unknown-linux-gnu.tar.gz" \
+            --title "${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md

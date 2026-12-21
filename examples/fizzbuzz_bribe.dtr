@@ -1,0 +1,23 @@
+btw Long loops drain patience. Offer a snack midway so the bedroom door
+btw stays open through all 20 turns.
+
+fine out = []
+
+drag n in 1..=20 {
+    if n == 12 {
+        bribe "iced matcha"
+    }
+
+    if n % 15 == 0 {
+        shove(out, "ugh-whatever")
+    } as_if n % 3 == 0 {
+        shove(out, "ugh")
+    } as_if n % 5 == 0 {
+        shove(out, "whatever")
+    } whatever {
+        shove(out, text(n))
+    }
+}
+
+please say out
+say "mood after 20 numbers: " + mood() + " (" + patience() + "/100)"

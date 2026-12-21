@@ -1,0 +1,24 @@
+btw `later` blocks get shoved under the bed until 11:59 PM curfew,
+btw then run in last-minute panic order (most recent promise first).
+btw `someday` blocks only run if Detour is still in a decent mood.
+
+say "4:15 PM — home from school, supposed to write history paper"
+
+later {
+    say "11:59 PM — clicked submit with 4 seconds left"
+}
+
+later {
+    say "11:52 PM — typing conclusion at 110 wpm"
+}
+
+later {
+    say "11:40 PM — opening blank document titled untitled_final_FINAL"
+}
+
+someday {
+    say "bonus: formatted the bibliography margins"
+}
+
+scroll 12
+say "8:30 PM — still arguing in a comment section"

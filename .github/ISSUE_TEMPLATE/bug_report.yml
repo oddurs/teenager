@@ -1,0 +1,33 @@
+name: Bug report
+description: Report incorrect parser, evaluator, CLI, or workbench behavior
+labels: ["bug"]
+body:
+  - type: textarea
+    id: program
+    attributes:
+      label: Minimal Detour program
+      description: Paste the smallest `.dtr` snippet or CLI command that triggers the defect.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed output
+      description: Exact stdout, stderr backtalk, or diagnostic printed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected output
+      description: What Detour should have done instead.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS and version
+      placeholder: "Linux x86_64, detour 0.1.0"
+    validations:
+      required: false

@@ -1,0 +1,26 @@
+[package]
+name = "detour"
+version = "0.1.0"
+edition = "2024"
+description = "An interpreted programming language that defers chores until curfew and talks back."
+license = "MIT"
+repository = "https://github.com/oddurs/detour"
+readme = "README.md"
+keywords = ["programming-language", "interpreter", "esolang"]
+categories = ["compilers", "command-line-utilities"]
+
+[dependencies]
+anyhow = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+
+[dev-dependencies]
+insta = { version = "1.49", default-features = false }
+tempfile = "3.27"
+
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0

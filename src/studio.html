@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detour workbench</title>
+  <link rel="stylesheet" href="/studio.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1 class="wordmark">Detour</h1>
+      <p class="subtitle">A programming language that leaves bindings on the floor until curfew.</p>
+    </div>
+    <div class="controls">
+      <label class="field">
+        <span class="field-label">Example</span>
+        <select id="example-select" aria-label="Load example program"></select>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="ground-toggle">
+        <span>Ground mode</span>
+      </label>
+      <button type="button" id="run-btn" class="action-btn">Run program</button>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <section class="pane editor-pane" aria-labelledby="source-heading">
+      <div class="section-head">
+        <h2 id="source-heading">Source</h2>
+        <span id="example-summary" class="note">Shortcut: Ctrl+Enter</span>
+      </div>
+      <div class="editor-shell">
+        <label for="source-input" class="sr-only">Detour source code</label>
+        <textarea id="source-input" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      </div>
+    </section>
+
+    <section class="pane inspector-pane" id="inspector-pane" aria-labelledby="inspector-heading">
+      <div class="section-head">
+        <h2 id="inspector-heading">Runtime state</h2>
+        <span id="run-status" class="note" role="status" aria-live="polite">Ready</span>
+      </div>
+
+      <dl class="meter-grid">
+        <div class="meter-item">
+          <dt>Mood</dt>
+          <dd id="mood-value">Unbothered</dd>
+        </div>
+        <div class="meter-item meter-wide">
+          <dt>Patience</dt>
+          <dd>
+            <div class="patience-row">
+              <div class="meter-track" aria-hidden="true">
+                <div id="patience-fill" class="meter-fill" style="width: 85%"></div>
+              </div>
+              <span id="patience-value" class="num">85 / 100</span>
+            </div>
+          </dd>
+        </div>
+        <div class="meter-item">
+          <dt>Chores</dt>
+          <dd id="chores-value" class="num">0 finished · 0 ghosted</dd>
+        </div>
+        <div class="meter-item">
+          <dt>Repeated asks</dt>
+          <dd id="repeats-value" class="num">0</dd>
+        </div>
+      </dl>
+
+      <section class="subblock" aria-labelledby="output-heading">
+        <div class="section-head">
+          <h3 id="output-heading">Program output</h3>
+          <span id="output-count" class="note num">0 lines</span>
+        </div>
+        <div id="diagnostic-box" class="diagnostic-box" hidden>
+          <p class="diagnostic-title">Interpreter refused</p>
+          <pre id="diagnostic-text"></pre>
+        </div>
+        <pre id="stdout-box" class="output-pre"></pre>
+        <p id="stdout-empty" class="empty-state" hidden>No output lines emitted. Use <code>say</code> or <code>yell</code> to print.</p>
+      </section>
+
+      <section class="subblock" aria-labelledby="floor-heading">
+        <div class="section-head">
+          <h3 id="floor-heading">Bedroom floor</h3>
+          <span id="floor-count" class="note num">0 items</span>
+        </div>
+        <div id="floor-wrap" class="table-wrap">
+          <table class="floor-table">
+            <thead>
+              <tr>
+                <th scope="col">Line</th>
+                <th scope="col">Chore</th>
+                <th scope="col">Outcome</th>
+                <th scope="col">Excuse</th>
+              </tr>
+            </thead>
+            <tbody id="floor-body"></tbody>
+          </table>
+        </div>
+        <p id="floor-empty" class="empty-state" hidden>No bindings or deferred blocks landed on the floor.</p>
+      </section>
+
+      <section class="subblock" aria-labelledby="backtalk-heading">
+        <div class="section-head">
+          <h3 id="backtalk-heading">Backtalk</h3>
+          <span id="backtalk-count" class="note num">0 remarks</span>
+        </div>
+        <ol id="backtalk-list" class="backtalk-list"></ol>
+        <p id="backtalk-empty" class="empty-state" hidden>No backtalk recorded.</p>
+      </section>
+    </section>
+
+    <section class="pane reference-pane" aria-labelledby="ref-heading">
+      <div class="section-head">
+        <h2 id="ref-heading">Language reference</h2>
+        <span class="note">Files end in <code class="inline-code">.dtr</code></span>
+      </div>
+      <div class="table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th scope="col">Construct</th>
+              <th scope="col">Behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ugh x = expr</code></td>
+              <td>Lazy immutable binding. Stays on the floor until read; never runs if unused.</td>
+            </tr>
+            <tr>
+              <td><code>fine x = expr</code></td>
+              <td>Lazy mutable binding. Reassign with <code>=</code>, <code>+=</code>, or <code>-=</code>.</td>
+            </tr>
+            <tr>
+              <td><code>chore f(a) { here a }</code></td>
+              <td>Defines a function. Return with <code>here</code> or quit early with <code>bail</code>. Pure calls memoize.</td>
+            </tr>
+            <tr>
+              <td><code>later { ... }</code></td>
+              <td>Shoves a block under the bed and panic-runs it in reverse order at 11:59 PM curfew.</td>
+            </tr>
+            <tr>
+              <td><code>someday { ... }</code></td>
+              <td>Runs at curfew only when patience is at least 50 (or Ground mode is active).</td>
+            </tr>
+            <tr>
+              <td><code>if / as_if / whatever</code></td>
+              <td>Conditional branches. Standalone <code>whatever</code> shrugs and does nothing.</td>
+            </tr>
+            <tr>
+              <td><code>drag x in 1..=10</code></td>
+              <td>Iterates ranges, lists, or text. Exit with <code>ragequit</code>; skip a turn with <code>zone_out</code>.</td>
+            </tr>
+            <tr>
+              <td><code>nag_until cond { ... }</code></td>
+              <td>Keeps nagging the block until <code>cond</code> becomes <code>fr</code> (true).</td>
+            </tr>
+            <tr>
+              <td><code>bribe</code> · <code>scroll</code> · <code>please</code></td>
+              <td>Restores or conserves patience before Detour hits 0 and slams the bedroom door.</td>
+            </tr>
+            <tr>
+              <td><code>try_me { ... } blame e { ... }</code></td>
+              <td>Catches runtime errors, door slams, and <code>dramatic "excuse"</code> throws.</td>
+            </tr>
+            <tr>
+              <td><code>is_stalling(x)</code> · <code>excuse(x)</code></td>
+              <td>Inspects a binding without forcing Detour to compute it. <code>floor()</code> lists active chores.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/studio.js"></script>
+</body>
+</html>

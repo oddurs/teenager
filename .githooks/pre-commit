@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+resolve_default_branch() {
+    if sym=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null); then
+        printf '%s\n' "${sym#origin/}"
+        return 0
+    fi
+    if cfg=$(git config --get init.defaultBranch 2>/dev/null) && [ -n "$cfg" ]; then
+        printf '%s\n' "$cfg"
+        return 0
+    fi
+    printf '%s\n' "main"
+}
+
+if git rev-parse --verify HEAD >/dev/null 2>&1; then
+    default_branch=$(resolve_default_branch)
+    current_branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || printf '%s' "")
+    if [ "$current_branch" = "$default_branch" ]; then
+        printf 'pre-commit: direct commits to %s are forbidden; run ./scripts/agent start <type>/<slug>\n' "$default_branch" >&2
+        exit 1
+    fi
+fi
+
+root=$(git rev-parse --show-toplevel)
+printf '%s\n' "==> pre-commit: running fmt:check and lint"
+"$root/scripts/task" fmt:check
+"$root/scripts/task" lint

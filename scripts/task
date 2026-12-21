@@ -1,0 +1,64 @@
+#!/bin/sh
+set -eu
+
+usage() {
+    printf '%s\n' "usage: scripts/task {fmt|fmt:check|lint|test|build|check}" >&2
+    exit 2
+}
+
+if [ "$#" -ne 1 ]; then
+    usage
+fi
+
+run_fmt() {
+    printf '%s\n' "==> cargo fmt --all"
+    cargo fmt --all
+}
+
+run_fmt_check() {
+    printf '%s\n' "==> cargo fmt --all -- --check"
+    cargo fmt --all -- --check
+}
+
+run_lint() {
+    printf '%s\n' "==> cargo clippy --locked --all-targets -- -D warnings"
+    cargo clippy --locked --all-targets -- -D warnings
+}
+
+run_test() {
+    printf '%s\n' "==> cargo test --locked --all-targets"
+    cargo test --locked --all-targets
+}
+
+run_build() {
+    printf '%s\n' "==> cargo build --locked --all-targets"
+    cargo build --locked --all-targets
+}
+
+case "$1" in
+    fmt)
+        run_fmt
+        ;;
+    fmt:check)
+        run_fmt_check
+        ;;
+    lint)
+        run_lint
+        ;;
+    test)
+        run_test
+        ;;
+    build)
+        run_build
+        ;;
+    check)
+        run_fmt_check
+        run_lint
+        run_test
+        run_build
+        printf '%s\n' "==> scripts/task check: PASS"
+        ;;
+    *)
+        usage
+        ;;
+esac

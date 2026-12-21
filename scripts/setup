@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$root"
+
+printf '%s\n' "==> configuring git hooks path (.githooks)"
+git config core.hooksPath .githooks
+
+missing=0
+for bin in git cargo rustc rustfmt; do
+    if ! command -v "$bin" >/dev/null 2>&1; then
+        printf 'error: missing required tool: %s\n' "$bin" >&2
+        missing=1
+    fi
+done
+
+if ! cargo clippy --version >/dev/null 2>&1; then
+    printf '%s\n' "error: cargo clippy component is missing" >&2
+    missing=1
+fi
+
+if [ "$missing" -ne 0 ]; then
+    exit 1
+fi
+
+printf '%s\n' "==> setup complete"

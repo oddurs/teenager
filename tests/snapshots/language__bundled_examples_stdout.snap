@@ -1,0 +1,27 @@
+---
+source: tests/language.rs
+expression: transcript
+---
+=== homework_avoidance (mood: eye-rolling, patience: 74, done: 1, ghosted: 2, repeats: 0) ===
+stalling on calculus? fr
+excuse: the wifi in my room is literally unusable
+currently on the floor: ["ap_calculus", "clean_closet", "group_chat"]
+texting back: omw (still in bed)
+still on the floor: ["ap_calculus", "clean_closet"]
+=== curfew_cram (mood: unbothered, patience: 85, done: 4, ghosted: 0, repeats: 0) ===
+4:15 PM — home from school, supposed to write history paper
+8:30 PM — still arguing in a comment section
+11:40 PM — opening blank document titled untitled_final_FINAL
+11:52 PM — typing conclusion at 110 wpm
+11:59 PM — clicked submit with 4 seconds left
+bonus: formatted the bibliography margins
+=== already_told_you (mood: eye-rolling, patience: 69, done: 0, ghosted: 0, repeats: 11) ===
+fib(12) = 144
+asking fib(12) a second time: 144
+=== fizzbuzz_bribe (mood: unbothered, patience: 89, done: 1, ghosted: 0, repeats: 0) ===
+["1", "2", "ugh", "4", "whatever", "ugh", "7", "8", "ugh", "whatever", "11", "ugh", "13", "14", "ugh-whatever", "16", "17", "ugh", "19", "whatever"]
+mood after 20 numbers: unbothered (89/100)
+=== drama_and_blame (mood: unbothered, patience: 98, done: 1, ghosted: 0, repeats: 0) ===
+fit check: oversized hoodie (4% battery)
+NOT MY FAULT: THE GAS LIGHT WAS ALREADY ON WHEN I GOT IT!!
+took the civic to get boba

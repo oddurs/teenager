@@ -1,0 +1,390 @@
+#!/bin/sh
+set -eu
+
+say() {
+    printf '==> %s\n' "$*"
+}
+
+die() {
+    printf 'error: %s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    cat >&2 <<'EOF'
+usage: scripts/agent <command> [args]
+
+commands:
+  doctor                  verify git, gh, auth, toolchain, hooks, and clean tree
+  start <type>/<slug>     create branch and isolated worktree from origin/<default>
+  check                   run scripts/task check
+  commit <msg>            validate Conventional Commit and commit
+  pr [--draft] [opts]     run check, push branch, and open pull request
+  sync                    rebase current branch onto origin/<default>
+  done [branch]           confirm PR merged, remove worktree and branch, prune
+  list                    list worktrees, branches, and PR states
+EOF
+    exit 2
+}
+
+resolve_default_branch() {
+    if sym=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null); then
+        printf '%s\n' "${sym#origin/}"
+        return 0
+    fi
+    if git remote get-url origin >/dev/null 2>&1; then
+        if remote_head=$(git remote show origin 2>/dev/null | sed -n 's/.*HEAD branch: //p') && [ -n "$remote_head" ]; then
+            printf '%s\n' "$remote_head"
+            return 0
+        fi
+    fi
+    if cfg=$(git config --get init.defaultBranch 2>/dev/null) && [ -n "$cfg" ]; then
+        printf '%s\n' "$cfg"
+        return 0
+    fi
+    printf '%s\n' "main"
+}
+
+primary_root() {
+    common=$(git rev-parse --path-format=absolute --git-common-dir)
+    dirname "$common"
+}
+
+worktree_path_for() {
+    p_root=$(primary_root)
+    repo_name=$(basename "$p_root")
+    parent_dir=$(dirname "$p_root")
+    printf '%s/.worktrees/%s/%s\n' "$parent_dir" "$repo_name" "$1"
+}
+
+link_local() {
+    target_wt=$1
+    common=$(git rev-parse --path-format=absolute --git-common-dir)
+    p_root=$(dirname "$common")
+    exclude="$common/info/exclude"
+    [ -f "$exclude" ] || return 0
+
+    while IFS= read -r entry; do
+        case "$entry" in
+            ""|"#"*|" "*"#"*)
+                continue
+                ;;
+        esac
+        trimmed=$(printf '%s' "$entry" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+        [ -n "$trimmed" ] || continue
+        case "$trimmed" in
+            "#"*)
+                continue
+                ;;
+        esac
+        path=${trimmed#/}
+        path=${path%/}
+        if [ ! -e "$p_root/$path" ] || [ -e "$target_wt/$path" ] || [ -L "$target_wt/$path" ]; then
+            continue
+        fi
+        mkdir -p "$(dirname "$target_wt/$path")"
+        ln -s "$p_root/$path" "$target_wt/$path"
+        say "linked $path from the primary checkout"
+    done < "$exclude"
+}
+
+strip_attribution() {
+    sed -E '/(co-authored-by:.*(claude|anthropic|openai|chatgpt|gpt-|gemini|copilot|cursor|windsurf|aider|assistant)|generated (with|by) .*(claude|anthropic|openai|gemini|copilot|cursor|assistant)|🤖)/Id'
+}
+
+cmd_doctor() {
+    say "checking repository environment"
+    problems=0
+
+    for bin in git gh cargo rustc rustfmt; do
+        if ! command -v "$bin" >/dev/null 2>&1; then
+            printf 'problem: missing executable `%s`\n' "$bin" >&2
+            problems=$((problems + 1))
+        fi
+    done
+
+    if ! cargo clippy --version >/dev/null 2>&1; then
+        printf '%s\n' "problem: cargo clippy component is missing" >&2
+        problems=$((problems + 1))
+    fi
+
+    if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        printf '%s\n' "problem: current directory is not inside a git work tree" >&2
+        problems=$((problems + 1))
+    else
+        hooks_path=$(git config --get core.hooksPath 2>/dev/null || printf '%s' "")
+        if [ "$hooks_path" != ".githooks" ]; then
+            say "setting git core.hooksPath to .githooks"
+            git config core.hooksPath .githooks
+        fi
+
+        if [ -n "$(git status --porcelain)" ]; then
+            printf '%s\n' "problem: working tree has uncommitted changes" >&2
+            problems=$((problems + 1))
+        fi
+    fi
+
+    if command -v gh >/dev/null 2>&1; then
+        if ! gh auth status >/dev/null 2>&1; then
+            printf '%s\n' "problem: gh is not authenticated (`gh auth status` failed)" >&2
+            problems=$((problems + 1))
+        fi
+    fi
+
+    if [ "$problems" -ne 0 ]; then
+        printf 'doctor found %s problem(s)\n' "$problems" >&2
+        exit 1
+    fi
+    say "doctor: clean"
+}
+
+cmd_start() {
+    [ "$#" -eq 1 ] || die "usage: scripts/agent start <type>/<slug>"
+    branch=$1
+
+    if ! printf '%s\n' "$branch" | grep -qE '^(feat|fix|chore|docs|perf|refactor|test)/[a-z0-9][a-z0-9._-]*$'; then
+        die "invalid branch name '$branch' (expected <feat|fix|chore|docs|perf|refactor|test>/<lowercase-slug>)"
+    fi
+
+    wt_dir=$(worktree_path_for "$branch")
+    if [ -e "$wt_dir" ]; then
+        die "worktree path already exists: $wt_dir"
+    fi
+    if git show-ref --verify --quiet "refs/heads/$branch"; then
+        die "local branch already exists: $branch"
+    fi
+
+    say "fetching origin"
+    git fetch origin
+
+    default_branch=$(resolve_default_branch)
+    if git show-ref --verify --quiet "refs/remotes/origin/$default_branch"; then
+        base_ref="origin/$default_branch"
+    else
+        base_ref="$default_branch"
+    fi
+
+    say "creating worktree $wt_dir on branch $branch (from $base_ref)"
+    mkdir -p "$(dirname "$wt_dir")"
+    git worktree add -b "$branch" "$wt_dir" "$base_ref"
+    link_local "$wt_dir"
+
+    printf 'worktree ready — move there with:\n  cd %s\n' "$wt_dir"
+}
+
+cmd_check() {
+    top=$(git rev-parse --show-toplevel)
+    exec "$top/scripts/task" check
+}
+
+cmd_commit() {
+    [ "$#" -ge 1 ] || die "usage: scripts/agent commit <message>"
+    msg=$1
+    top=$(git rev-parse --show-toplevel)
+
+    tmp_msg=$(mktemp "${TMPDIR:-/tmp}/detour-commit.XXXXXX")
+    trap 'rm -f "$tmp_msg"' EXIT INT TERM
+    printf '%s\n' "$msg" > "$tmp_msg"
+
+    "$top/.githooks/commit-msg" "$tmp_msg"
+    say "committing validated Conventional Commit"
+    git commit -F "$tmp_msg"
+    rm -f "$tmp_msg"
+    trap - EXIT INT TERM
+}
+
+cmd_pr() {
+    draft_flag=""
+    pr_title=""
+    pr_body=""
+    pr_body_file=""
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --draft)
+                draft_flag="--draft"
+                shift
+                ;;
+            --title)
+                [ "$#" -ge 2 ] || die "--title requires an argument"
+                pr_title=$2
+                shift 2
+                ;;
+            --body)
+                [ "$#" -ge 2 ] || die "--body requires an argument"
+                pr_body=$2
+                shift 2
+                ;;
+            --body-file)
+                [ "$#" -ge 2 ] || die "--body-file requires a file path"
+                pr_body_file=$2
+                shift 2
+                ;;
+            *)
+                die "unknown option for pr: $1"
+                ;;
+        esac
+    done
+
+    default_branch=$(resolve_default_branch)
+    current_branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || printf '%s' "")
+    [ -n "$current_branch" ] || die "HEAD is detached; switch to a feature branch worktree"
+    if [ "$current_branch" = "$default_branch" ]; then
+        die "refusing to open a pull request from the default branch ($default_branch)"
+    fi
+
+    top=$(git rev-parse --show-toplevel)
+    say "verifying branch with scripts/task check"
+    "$top/scripts/task" check
+
+    say "pushing $current_branch to origin"
+    git push -u origin HEAD
+
+    tmp_body=$(mktemp "${TMPDIR:-/tmp}/detour-pr-body.XXXXXX")
+    trap 'rm -f "$tmp_body"' EXIT INT TERM
+
+    if [ -n "$pr_body_file" ]; then
+        strip_attribution < "$pr_body_file" > "$tmp_body"
+    elif [ -n "$pr_body" ]; then
+        printf '%s\n' "$pr_body" | strip_attribution > "$tmp_body"
+    else
+        commit_body=$(git log -1 --pretty=%b | strip_attribution)
+        if [ -n "$commit_body" ]; then
+            printf '%s\n' "$commit_body" > "$tmp_body"
+        elif [ -f "$top/.github/PULL_REQUEST_TEMPLATE.md" ]; then
+            strip_attribution < "$top/.github/PULL_REQUEST_TEMPLATE.md" > "$tmp_body"
+        else
+            git log -1 --pretty=%s | strip_attribution > "$tmp_body"
+        fi
+    fi
+
+    if [ -z "$pr_title" ]; then
+        pr_title=$(git log -1 --pretty=%s | strip_attribution)
+    fi
+
+    say "creating pull request against $default_branch"
+    if [ -n "$draft_flag" ]; then
+        url=$(gh pr create --base "$default_branch" --head "$current_branch" --title "$pr_title" --body-file "$tmp_body" --draft)
+    else
+        url=$(gh pr create --base "$default_branch" --head "$current_branch" --title "$pr_title" --body-file "$tmp_body")
+    fi
+
+    rm -f "$tmp_body"
+    trap - EXIT INT TERM
+    printf '%s\n' "$url"
+}
+
+cmd_sync() {
+    default_branch=$(resolve_default_branch)
+    current_branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || printf '%s' "")
+    [ -n "$current_branch" ] || die "HEAD is detached"
+    if [ "$current_branch" = "$default_branch" ]; then
+        say "pulling $default_branch with --ff-only"
+        git fetch origin --prune
+        git pull --ff-only origin "$default_branch"
+        return 0
+    fi
+
+    say "fetching origin and rebasing $current_branch onto origin/$default_branch"
+    git fetch origin --prune
+    git rebase "origin/$default_branch"
+}
+
+cmd_done() {
+    if [ "$#" -ge 1 ]; then
+        branch=$1
+    else
+        branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || printf '%s' "")
+    fi
+    [ -n "$branch" ] || die "usage: scripts/agent done [branch]"
+
+    default_branch=$(resolve_default_branch)
+    if [ "$branch" = "$default_branch" ]; then
+        die "cannot run done on the default branch ($default_branch)"
+    fi
+
+    say "verifying pull request for $branch is merged"
+    state=$(gh pr view "$branch" --json state --jq .state)
+    if [ "$state" != "MERGED" ]; then
+        die "pull request for '$branch' is '$state', not MERGED"
+    fi
+
+    p_root=$(primary_root)
+    wt_dir=$(worktree_path_for "$branch")
+
+    if [ -d "$wt_dir" ]; then
+        say "removing worktree $wt_dir"
+        git -C "$p_root" worktree remove "$wt_dir"
+    fi
+
+    say "pruning worktrees and fetching remote state"
+    git -C "$p_root" worktree prune
+    git -C "$p_root" fetch origin --prune
+
+    if git -C "$p_root" show-ref --verify --quiet "refs/heads/$branch"; then
+        say "deleting local branch $branch"
+        git -C "$p_root" branch -D "$branch"
+    fi
+
+    if [ "$(git -C "$p_root" symbolic-ref --quiet --short HEAD 2>/dev/null || printf '')" = "$default_branch" ]; then
+        say "fast-forwarding primary checkout on $default_branch"
+        git -C "$p_root" pull --ff-only origin "$default_branch"
+    fi
+
+    say "done: $branch cleaned up"
+}
+
+cmd_list() {
+    p_root=$(primary_root)
+    git -C "$p_root" worktree list --porcelain | awk '
+        /^worktree / { wt = substr($0, 10); br = "(detached)" }
+        /^branch /   { br = substr($0, 19) }
+        /^$/         { print wt "\t" br; wt = "" }
+        END          { if (wt != "") print wt "\t" br }
+    ' | while IFS="$(printf '\t')" read -r wt br; do
+        pr_state="-"
+        if [ "$br" != "(detached)" ] && command -v gh >/dev/null 2>&1; then
+            if st=$(gh pr view "$br" --json state,number --jq '"#" + (.number|tostring) + " " + .state' 2>/dev/null) && [ -n "$st" ]; then
+                pr_state=$st
+            fi
+        fi
+        printf '%-58s %-30s %s\n' "$wt" "$br" "$pr_state"
+    done
+}
+
+[ "$#" -ge 1 ] || usage
+cmd=$1
+shift
+
+case "$cmd" in
+    -h|--help|help)
+        usage
+        ;;
+    doctor)
+        cmd_doctor "$@"
+        ;;
+    start)
+        cmd_start "$@"
+        ;;
+    check)
+        cmd_check "$@"
+        ;;
+    commit)
+        cmd_commit "$@"
+        ;;
+    pr)
+        cmd_pr "$@"
+        ;;
+    sync)
+        cmd_sync "$@"
+        ;;
+    done)
+        cmd_done "$@"
+        ;;
+    list)
+        cmd_list "$@"
+        ;;
+    *)
+        usage
+        ;;
+esac
