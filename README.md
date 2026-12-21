@@ -1,5 +1,6 @@
 # Detour
 
+[![CI](https://github.com/oddurs/detour/actions/workflows/ci.yml/badge.svg)](https://github.com/oddurs/detour/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Detour (`.dtr`) is an interpreted programming language that defers work until a deadline forces evaluation.
